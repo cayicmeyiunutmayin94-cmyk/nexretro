@@ -20,7 +20,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
-          java-version: "17"
+          java-version: "21"
       - name: Prepare Capacitor Android project
         run: mkdir -p www && cp index.html www/index.html && npm init -y && npm install @capacitor/core @capacitor/cli @capacitor/android && npx cap init NexRetro com.aethercore.nexretro --web-dir=www && npx cap add android && npx cap sync android
       - name: Build Debug APK
