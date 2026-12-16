@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>NexRetro v2.6 — AetherCore Kablosuz & Taşınabilir Retro Konsol Sistemi</title>
+    <title>NexRetro v2.8 — AetherCore Kablosuz & Taşınabilir Retro Konsol Sistemi</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- PeerJS for WebRTC Data & Media Streaming -->
@@ -24,7 +24,7 @@
             --accent-crimson: #FF2A55;
             --pulse-color: #00F0FF;
             --pulse-speed: 2.8s;
-            --ctrl-opacity: 0.55;
+            --ctrl-opacity: 0.75;
             --ctrl-scale: 1;
         }
 
@@ -86,22 +86,25 @@
             border: 1px solid #263142;
             color: #F8FAFC;
             border-radius: 5px;
-            transition: all 0.15s ease;
+            transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 0.5rem;
+            position: relative;
+            overflow: hidden;
         }
 
         .aether-btn:hover:not(:disabled) {
             background-color: #161E2B;
             border-color: var(--pulse-color);
-            box-shadow: 0 0 12px rgba(0, 240, 255, 0.15);
+            box-shadow: 0 0 12px rgba(0, 240, 255, 0.18);
         }
 
         .aether-btn:active:not(:disabled) {
-            transform: scale(0.98);
+            transform: scale(0.94);
+            box-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
         }
 
         .aether-btn-primary {
@@ -112,7 +115,7 @@
 
         .aether-btn-primary:hover:not(:disabled) {
             background-color: rgba(0, 240, 255, 0.22);
-            box-shadow: 0 0 16px rgba(0, 240, 255, 0.25);
+            box-shadow: 0 0 16px rgba(0, 240, 255, 0.28);
         }
 
         /* Live SVG ECG System Pulse Animation */
@@ -176,7 +179,16 @@
             pointer-events: none;
         }
 
-        /* Translucent PSP / PS Vita Style Controls */
+        /* Translucent PSP / PS Vita Style Controls + Tactile Press Ripple Animation */
+        @keyframes btnPulseRing {
+            0% {
+                box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.85), inset 0 0 12px rgba(0, 240, 255, 0.65);
+            }
+            100% {
+                box-shadow: 0 0 0 12px rgba(0, 240, 255, 0), inset 0 0 16px rgba(0, 240, 255, 0.85);
+            }
+        }
+
         .vita-btn {
             background: rgba(12, 17, 24, 0.82);
             border: 1.5px solid rgba(0, 240, 255, 0.45);
@@ -184,17 +196,35 @@
             opacity: var(--ctrl-opacity);
             backdrop-filter: blur(2px);
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
-            transition: opacity 0.06s ease, transform 0.06s ease, border-color 0.06s ease, box-shadow 0.06s ease;
+            transition: transform 0.09s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.08s ease, background-color 0.08s ease, border-color 0.08s ease;
             touch-action: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .vita-btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle, rgba(0, 240, 255, 0.65) 0%, transparent 70%);
+            opacity: 0;
+            transform: scale(0.35);
+            transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
         }
 
         .vita-btn.active, .vita-btn:active {
-            opacity: 0.98;
-            background: rgba(0, 240, 255, 0.35);
+            opacity: 1;
+            background: rgba(0, 240, 255, 0.42);
             border-color: #00F0FF;
             color: #FFFFFF;
-            transform: scale(0.93);
-            box-shadow: 0 0 18px rgba(0, 240, 255, 0.7);
+            transform: scale(0.88);
+            animation: btnPulseRing 0.28s ease-out forwards;
+        }
+
+        .vita-btn.active::after, .vita-btn:active::after {
+            opacity: 1;
+            transform: scale(1.25);
         }
 
         /* Dynamic Control Cluster Scaling */
@@ -218,13 +248,14 @@
             opacity: var(--ctrl-opacity);
             position: relative;
             touch-action: none;
-            transition: opacity 0.1s ease, border-color 0.1s ease;
+            transition: opacity 0.1s ease, border-color 0.1s ease, transform 0.12s ease;
         }
 
         .analog-zone.active {
-            opacity: 0.96;
+            opacity: 0.98;
             border-color: #00F0FF;
-            box-shadow: 0 0 18px rgba(0, 240, 255, 0.4);
+            box-shadow: 0 0 22px rgba(0, 240, 255, 0.55);
+            transform: scale(1.03);
         }
 
         .analog-nub {
@@ -238,7 +269,7 @@
             left: 50%;
             transform: translate(-50%, -50%);
             pointer-events: none;
-            box-shadow: 0 0 10px rgba(0, 240, 255, 0.45);
+            box-shadow: 0 0 12px rgba(0, 240, 255, 0.55);
         }
 
         /* QR Container styling */
@@ -311,7 +342,7 @@
             transform-origin: center center;
         }
 
-        /* Portrait mode: upper game frame + controls positioned right underneath (margin-top: 24px, no huge empty gap) */
+        /* Portrait mode: upper game frame + controls positioned right underneath */
         @media (orientation: portrait) {
             .console-play-stage:not(.css-rotated-landscape) .game-viewport-zone {
                 position: absolute;
@@ -347,7 +378,6 @@
                 background: radial-gradient(circle at center, #090D13 0%, #020305 100%);
             }
 
-            /* Anchor controls directly below the game frame (margin-top: 24px) instead of bottom edge */
             body.gaming-active:not(.manual-landscape-on) #shoulderLeftGroup,
             body.gaming-active:not(.manual-landscape-on) #shoulderRightGroup {
                 top: calc(44vh + 24px) !important;
@@ -424,11 +454,20 @@
 </head>
 <body class="bg-black text-slate-200 selection:bg-cyan-500/30">
 
-    <!-- TOP INDUSTRIAL HEADER WITH LIVE SVG ECG SYSTEM PULSE & TELEMETRY -->
-    <header id="mainHeader" class="w-full bg-[#06080C] border-b border-[#1E2633] px-4 py-2.5 flex items-center justify-between sticky top-0 z-40">
-        <div class="flex items-center gap-3">
-            <!-- Sharp Vector Logo Icon -->
-            <div class="w-9 h-9 rounded bg-[#0A0D12] border border-[#1E2633] flex items-center justify-center relative">
+    <!-- TOP INDUSTRIAL HEADER WITH TOP-LEFT BACK BUTTON & LIVE SVG ECG PULSE -->
+    <header id="mainHeader" class="w-full bg-[#06080C] border-b border-[#1E2633] px-3 sm:px-4 py-2.5 flex items-center justify-between sticky top-0 z-40">
+        <div class="flex items-center gap-2.5 sm:gap-3">
+            <!-- TOP-LEFT BACK BUTTON (Visible in TV, Controller & Standalone Views) -->
+            <button id="topLeftBackBtn" type="button" onclick="navigateBackToHome()"
+                class="hidden aether-btn px-3 py-1.5 text-xs font-mono-tech font-bold text-cyan-400 border-cyan-500/50 hover:border-cyan-400 shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                <span>GERİ</span>
+            </button>
+
+            <!-- Sharp Vector Logo Icon (Shown on Landing) -->
+            <div id="headerLogoBox" class="w-9 h-9 rounded bg-[#0A0D12] border border-[#1E2633] flex items-center justify-center relative shrink-0">
                 <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <polygon points="12 2 22 7 22 17 12 22 2 17 2 7 12 2"></polygon>
                     <polyline points="12 22 12 12 22 7"></polyline>
@@ -438,14 +477,14 @@
             <div>
                 <div class="flex items-center gap-2">
                     <h1 class="text-base sm:text-lg font-extrabold tracking-wider text-white uppercase">NexRetro</h1>
-                    <span class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/40 text-cyan-400">v2.6</span>
+                    <span class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/40 text-cyan-400">v2.8</span>
                 </div>
                 <p class="text-[11px] text-slate-400 hidden sm:block">AetherCore Kablosuz &amp; Taşınabilir Retro Konsol Sistemi</p>
             </div>
         </div>
 
         <!-- LIVE SVG ECG PULSE MONITOR + REAL-TIME FPS/PING TELEMETRY -->
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2.5 sm:gap-3">
             <div class="hidden md:flex flex-col items-end">
                 <span id="sysStatusLabel" class="text-[10px] font-mono-tech uppercase tracking-widest text-cyan-400">SİSTEM BEKLEMEDE</span>
                 <span id="sysSubStatus" class="text-[10px] font-mono-tech text-slate-500">WEBRTC P2P READY</span>
@@ -456,7 +495,7 @@
                 <span class="text-slate-600">|</span>
                 <span class="text-cyan-400" id="telemetryPing">P2P: -- ms</span>
             </div>
-            <div class="w-28 sm:w-40 h-9 bg-[#030406] border border-[#1E2633] rounded overflow-hidden relative flex items-center">
+            <div class="w-24 sm:w-40 h-9 bg-[#030406] border border-[#1E2633] rounded overflow-hidden relative flex items-center">
                 <svg class="w-full h-full" viewBox="0 0 200 40" preserveAspectRatio="none">
                     <line x1="0" y1="20" x2="200" y2="20" class="ecg-bg-grid" stroke-dasharray="2,2" />
                     <line x1="50" y1="0" x2="50" y2="40" class="ecg-bg-grid" />
@@ -471,15 +510,6 @@
                     <circle cx="12" cy="12" r="3"></circle>
                     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                 </svg>
-            </button>
-            <!-- Home / Reset Mode Button -->
-            <button id="returnHomeBtn" class="hidden aether-btn px-2.5 py-2 text-xs font-mono-tech text-rose-400 border-rose-500/40 hover:border-rose-500">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                    <polyline points="16 17 21 12 16 7"></polyline>
-                    <line x1="21" y1="12" x2="9" y2="12"></line>
-                </svg>
-                <span class="hidden sm:inline">MOD DEĞİŞTİR</span>
             </button>
         </div>
     </header>
@@ -500,37 +530,31 @@
     <main id="mainWorkspace" class="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 flex flex-col justify-center">
 
         <!-- ========================================================= -->
-        <!-- VIEW 0: LANDING MODE SELECTION (3 MODES)                  -->
+        <!-- VIEW 0: LANDING MODE SELECTION + DIRECT SCREEN CAST CARD  -->
         <!-- ========================================================= -->
-        <section id="viewLanding" class="w-full space-y-6">
-            <div class="aether-panel p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div>
-                    <div class="inline-flex items-center gap-2 text-xs font-mono-tech text-cyan-400 mb-1">
-                        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
-                        AETHERCORE ÇEKİRDEK MİMARİSİ v2.6 HAZIR
+        <section id="viewLanding" class="w-full space-y-5">
+            <!-- DIRECT ON-SCREEN NETHERSX2 SCREEN & AUDIO CAST BANNER -->
+            <div class="aether-panel-accent p-4 sm:p-5 border-purple-500/50 bg-gradient-to-r from-[#0A0D12] via-[#130D24] to-[#0A0D12] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="inline-flex items-center gap-2 text-[11px] font-mono-tech font-bold text-purple-400 uppercase">
+                        <span class="w-2 h-2 rounded-full bg-purple-400 animate-ping"></span>
+                        PS2 / NETHERSX2 EKRAN &amp; SES YAYINI (SCREEN CAST)
                     </div>
-                    <h2 class="text-xl sm:text-2xl font-bold text-white">Çalışma Modunu Seçin</h2>
-                    <p class="text-xs sm:text-sm text-slate-400 mt-1">
-                        2 telefonlu kablosuz konsol kurulumu için televizyonda <strong class="text-slate-200">TV Ekranı</strong> modunu, telefonlarda <strong class="text-slate-200">Telefon Kontrolcüsü</strong> modunu başlatın.
+                    <h2 class="text-base sm:text-lg font-extrabold text-white">Telefon Ekranını ve Sesini Doğrudan TV'ye Aktar</h2>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        TV oda kodunu girip yayın tuşuna basın, ardından <strong>NetherSX2</strong> (PS2) uygulamasını açın; ses ve görüntü anında TV ekranına aktarılır.
                     </p>
                 </div>
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <div class="flex items-center gap-2 text-xs font-mono-tech text-slate-400 bg-black/60 px-3 py-2 rounded border border-[#1E2633]">
-                        <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
-                            <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
-                            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
-                            <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto shrink-0">
+                    <button type="button" onclick="openQuickScreenCastEntry()"
+                        class="aether-btn w-full md:w-auto px-5 py-3 text-xs sm:text-sm font-mono-tech font-bold bg-purple-500/20 border-purple-400 text-purple-100 hover:bg-purple-500/35 shadow-[0_0_18px_rgba(168,85,247,0.28)]">
+                        <svg class="w-4 h-4 text-purple-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                            <path d="M8 21h8"></path>
+                            <path d="M12 17v4"></path>
+                            <circle cx="12" cy="10" r="3"></circle>
                         </svg>
-                        <span>WEB &amp; APK DUAL BUILD</span>
-                    </div>
-                    <button type="button" onclick="openApkDownloadPermissionModal()" class="aether-btn aether-btn-primary px-4 py-2 text-xs font-mono-tech font-bold">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                            <polyline points="7 10 12 15 17 10"></polyline>
-                            <line x1="12" y1="15" x2="12" y2="3"></line>
-                        </svg>
-                        APK İNDİR
+                        NETHERSX2 EKRAN YAYINI BAŞLAT
                     </button>
                 </div>
             </div>
@@ -550,7 +574,7 @@
                         </div>
                         <h3 class="text-lg font-bold text-white mb-2">TV EKRANI (ANA KONSOL)</h3>
                         <p class="text-xs text-slate-400 leading-relaxed mb-4">
-                            Televizyon tarayıcısında açılır. 4 haneli Oda Kodu ve <strong class="text-slate-200">Hızlı QR Kod</strong> üretir; 1. ve 2. Oyuncu telefonlarını tek saniyede eşleştirir.
+                            Televizyon tarayıcısında açılır. 4 haneli Oda Kodu ve <strong class="text-slate-200">Hızlı QR Kod</strong> üretir; telefondan gelen oyunları veya <strong class="text-slate-200">NetherSX2 Ekran Yayınını</strong> canlı gösterir.
                         </p>
                     </div>
                     <button onclick="initTVMode()" class="aether-btn aether-btn-primary w-full py-3 font-semibold text-sm">
@@ -571,9 +595,9 @@
                                 <line x1="12" y1="18" x2="12.01" y2="18"></line>
                             </svg>
                         </div>
-                        <h3 class="text-lg font-bold text-white mb-2">TELEFON KONTROLCÜSÜ</h3>
+                        <h3 class="text-lg font-bold text-white mb-2">TELEFON KONTROLCÜSÜ &amp; YAYIN</h3>
                         <p class="text-xs text-slate-400 leading-relaxed mb-4">
-                            TV ekranındaki 4 haneli kodu girerek bağlanır. Bağlanmadan önce <strong class="text-slate-200">Mod A (Güçsüz TV Canlı Yayın)</strong> veya <strong class="text-slate-200">Mod B (Güçlü TV)</strong> seçeneğini kendiniz belirlersiniz.
+                            TV ekranındaki 4 haneli kodu girerek bağlanır. Dahili retro oyunları çalıştırabilir veya <strong class="text-slate-200">NetherSX2 (PS2) Ekran &amp; Ses Yakalama</strong> ile telefonu TV'ye aktarabilirsiniz.
                         </p>
                     </div>
                     <button onclick="initControllerMode()" class="aether-btn w-full py-3 font-semibold text-sm border-emerald-500/50 text-emerald-400 hover:border-emerald-400">
@@ -706,14 +730,14 @@
                             <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                             </svg>
-                            Çift Modlu TV Alıcı Sistemi (Mod A &amp; Mod B Hazır)
+                            Çift Modlu TV Alıcı Sistemi (Mod A, Mod B &amp; Screen Cast)
                         </h3>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
                             <div class="bg-black/70 border border-cyan-500/30 rounded p-4">
-                                <div class="text-xs font-mono-tech text-cyan-400 font-bold mb-1">MOD A • GÜÇSÜZ TV CANLI YAYIN</div>
+                                <div class="text-xs font-mono-tech text-cyan-400 font-bold mb-1">MOD A &amp; SCREEN CAST YAYIN</div>
                                 <p class="text-xs text-slate-400 leading-relaxed">
-                                    1. Oyuncu telefonundan <strong class="text-slate-200">Mod A</strong> seçildiğinde oyun telefonda çalışır ve 60 FPS WebRTC yayını otomatik bu TV ekranında açılır.
+                                    1. Oyuncu telefonundan dahili oyun veya <strong class="text-slate-200">NetherSX2 Ekran Yakalama</strong> başlatıldığında görüntü ve ses otomatik olarak bu TV ekranında açılır.
                                 </p>
                             </div>
                             <div class="bg-black/70 border border-amber-500/30 rounded p-4">
@@ -746,12 +770,12 @@
                 </div>
             </div>
 
-            <!-- TV ACTIVE STREAMING VIDEO PLAYER (MOD A RECEIVER) -->
+            <!-- TV ACTIVE STREAMING VIDEO PLAYER (MOD A & SCREEN CAST RECEIVER) -->
             <div id="tvStreamStage" class="hidden aether-panel p-2 sm:p-3">
                 <div class="flex items-center justify-between px-2 py-1.5 mb-2 bg-black/80 rounded border border-[#1E2633]">
                     <div class="flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span class="text-xs font-mono-tech text-emerald-400 font-bold">CANLI WEBRTC AKIŞI • MOD A</span>
+                        <span class="text-xs font-mono-tech text-emerald-400 font-bold">CANLI WEBRTC AKIŞI</span>
                         <span id="tvStreamTitle" class="text-xs text-slate-300 truncate max-w-[200px] sm:max-w-md"></span>
                     </div>
                     <div class="flex items-center gap-2">
@@ -790,70 +814,69 @@
         </section>
 
         <!-- ========================================================= -->
-        <!-- VIEW 2: TELEFON KONTROLCÜSÜ (MOD A / MOD B + LANDSCAPE)   -->
+        <!-- VIEW 2: TELEFON KONTROLCÜSÜ (MOD A / MOD B + SCREEN CAST) -->
         <!-- ========================================================= -->
         <section id="viewController" class="hidden w-full space-y-4">
-            <!-- Step A: Enter 4-Digit TV Room Code + EXPLICIT MOD A / MOD B SELECTOR -->
-            <div id="ctrlConnectBox" class="max-w-xl mx-auto aether-panel-accent p-5 sm:p-6 space-y-5">
+            <!-- Step A: Enter 4-Digit TV Room Code + Direct Screen Cast Option -->
+            <div id="ctrlConnectBox" class="max-w-xl mx-auto aether-panel-accent p-5 sm:p-6 space-y-4">
                 <div class="text-center">
-                    <div class="text-xs font-mono-tech text-cyan-400 uppercase tracking-widest mb-1">KABLOSUZ EŞLEŞTİRME &amp; AKIŞ MİMARİSİ</div>
-                    <h2 class="text-xl font-bold text-white">TV Oda Kodunu ve Yayın Modunu Seçin</h2>
-                    <p class="text-xs text-slate-400 mt-1">Bağlanmadan önce oyunların nasıl çalıştırılacağını belirleyin.</p>
+                    <div class="text-xs font-mono-tech text-cyan-400 uppercase tracking-widest mb-1">KABLOSUZ EŞLEŞTİRME &amp; EKRAN YAYINI</div>
+                    <h2 class="text-xl font-bold text-white">TV Oda Kodunu Girin</h2>
+                    <p class="text-xs text-slate-400 mt-1">Bağlandıktan sonra doğrudan NetherSX2 ekran yayını veya dahili oyun başlatabilirsiniz.</p>
                 </div>
 
+                <!-- 4-Digit Room Code Input -->
+                <div class="space-y-1.5">
+                    <div class="text-[11px] font-mono-tech text-slate-400 uppercase tracking-wider">1. ADIM: TV ODA KODUNU GİRİN</div>
+                    <input type="text" id="roomCodeInput" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="0000"
+                        class="w-full bg-black border border-[#263142] focus:border-cyan-400 rounded-lg py-3.5 text-center text-4xl font-mono-tech font-extrabold tracking-[0.4em] text-cyan-400 outline-none">
+                </div>
+
+                <!-- DIRECT ONE-TAP CONNECT & START NETHERSX2 SCREEN CAST BUTTON -->
+                <button type="button" id="connectAndCastBtn" onclick="connectAndStartScreenCast()"
+                    class="aether-btn w-full py-3.5 font-mono-tech font-bold text-xs sm:text-sm bg-purple-500/20 border-purple-400 text-purple-100 hover:bg-purple-500/35 shadow-[0_0_16px_rgba(168,85,247,0.25)]">
+                    <svg class="w-4 h-4 text-purple-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                        <path d="M8 21h8"></path>
+                        <path d="M12 17v4"></path>
+                        <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                    BAĞLAN VE NETHERSX2 EKRAN YAYINI BAŞLAT
+                </button>
+
                 <!-- EXPLICIT INTERACTIVE MOD A vs MOD B SELECTION CARDS -->
-                <div class="space-y-2">
-                    <div class="text-[11px] font-mono-tech text-slate-400 uppercase tracking-wider">1. ADIM: ÇALIŞMA MODUNU SEÇİN</div>
+                <div class="space-y-2 pt-1">
+                    <div class="text-[11px] font-mono-tech text-slate-400 uppercase tracking-wider">2. ADIM: DAHİLİ OYUN ÇALIŞMA MODU</div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <!-- MOD A CARD -->
                         <button type="button" id="selectModABtn" onclick="selectStreamArchitecture('modA')"
-                            class="text-left p-4 rounded-lg border-2 border-cyan-400 bg-cyan-500/10 transition-all relative">
-                            <div class="flex items-center justify-between mb-1.5">
+                            class="text-left p-3.5 rounded-lg border-2 border-cyan-400 bg-cyan-500/10 transition-all relative">
+                            <div class="flex items-center justify-between mb-1">
                                 <span class="text-[10px] font-mono-tech font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">ÖNERİLEN</span>
                                 <span id="modACheckIcon" class="w-4 h-4 rounded-full bg-cyan-400 flex items-center justify-center text-black">
                                     <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
                                 </span>
                             </div>
-                            <div class="text-xs sm:text-sm font-extrabold text-white mb-1">MOD A: GÜÇSÜZ TV</div>
-                            <div class="text-[11px] font-mono-tech text-cyan-300 mb-1.5">(Telefondan 60 FPS Canlı Yayın)</div>
-                            <p class="text-[11px] text-slate-300 leading-relaxed">
-                                PS1, PSP ve GBA oyunları için önerilen mod. Oyun telefonunuzda çalışır, TV'ye sıfır gecikmeli görüntü aktarılır.
-                            </p>
+                            <div class="text-xs sm:text-sm font-extrabold text-white">MOD A: CANLI YAYIN</div>
+                            <div class="text-[11px] font-mono-tech text-cyan-300 mt-0.5">Telefondan TV'ye 60 FPS Akış</div>
                         </button>
 
                         <!-- MOD B CARD -->
                         <button type="button" id="selectModBBtn" onclick="selectStreamArchitecture('modB')"
-                            class="text-left p-4 rounded-lg border border-[#263142] bg-black/70 hover:border-amber-400/60 transition-all relative">
-                            <div class="flex items-center justify-between mb-1.5">
+                            class="text-left p-3.5 rounded-lg border border-[#263142] bg-black/70 hover:border-amber-400/60 transition-all relative">
+                            <div class="flex items-center justify-between mb-1">
                                 <span class="text-[10px] font-mono-tech font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">KLASİK</span>
                                 <span id="modBCheckIcon" class="w-4 h-4 rounded-full border border-slate-600 flex items-center justify-center text-transparent">
                                     <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
                                 </span>
                             </div>
-                            <div class="text-xs sm:text-sm font-extrabold text-white mb-1">MOD B: GÜÇLÜ TV</div>
-                            <div class="text-[11px] font-mono-tech text-amber-400 mb-1.5">(Dosyayı Doğrudan TV'ye Gönder)</div>
-                            <p class="text-[11px] text-slate-400 leading-relaxed">
-                                Hafif NES / SNES / Sega oyunları için. Seçtiğiniz ROM dosyası doğrudan TV tarayıcısına aktarılır ve TV'de çalışır.
-                            </p>
+                            <div class="text-xs sm:text-sm font-extrabold text-white">MOD B: GÜÇLÜ TV</div>
+                            <div class="text-[11px] font-mono-tech text-amber-400 mt-0.5">Dosyayı Doğrudan TV'ye Gönder</div>
                         </button>
                     </div>
                 </div>
 
-                <!-- Live SVG ECG Pulse inside Connect Card -->
-                <div class="bg-black border border-[#1E2633] rounded px-3 py-1.5">
-                    <svg class="w-full h-6" viewBox="0 0 200 30" preserveAspectRatio="none">
-                        <path class="ecg-path" d="M 0,15 L 40,15 L 48,4 L 54,26 L 60,8 L 65,15 L 110,15 L 118,4 L 124,26 L 130,8 L 135,15 L 200,15" />
-                    </svg>
-                </div>
-
-                <!-- 4-Digit Room Code Input -->
-                <div class="space-y-1.5">
-                    <div class="text-[11px] font-mono-tech text-slate-400 uppercase tracking-wider">2. ADIM: TV ODA KODUNU GİRİN</div>
-                    <input type="text" id="roomCodeInput" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="0000"
-                        class="w-full bg-black border border-[#263142] focus:border-cyan-400 rounded-lg py-3.5 text-center text-4xl font-mono-tech font-extrabold tracking-[0.4em] text-cyan-400 outline-none">
-                </div>
-
-                <button id="connectToTVBtn" onclick="connectPhoneToTV()" class="aether-btn aether-btn-primary w-full py-3.5 font-bold text-sm">
+                <button id="connectToTVBtn" onclick="connectPhoneToTV(false)" class="aether-btn aether-btn-primary w-full py-3.5 font-bold text-sm">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M5 12h14"></path>
                         <path d="M12 5l7 7-7 7"></path>
@@ -862,8 +885,38 @@
                 </button>
             </div>
 
-            <!-- Step B: Player 1 (Host) Game Library & Stream/Transfer Launcher -->
+            <!-- Step B: Player 1 (Host) Game Library & External Screen Capture Launcher -->
             <div id="p1HostLibraryBox" class="hidden space-y-4">
+                <!-- EXTERNAL APP / NETHERSX2 SCREEN & AUDIO CAPTURE CARD -->
+                <div class="aether-panel-accent p-4 sm:p-5 border-purple-500/40 bg-gradient-to-r from-[#0A0D12] to-[#110D1D] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="inline-flex items-center gap-2 text-[11px] font-mono-tech font-bold text-purple-400 uppercase">
+                            <span class="w-2 h-2 rounded-full bg-purple-400 animate-ping"></span>
+                            HARİCİ EMÜLATÖR &amp; EKRAN YAKALAMA (PS2 / NETHERSX2)
+                        </div>
+                        <h3 class="text-sm sm:text-base font-bold text-white">Telefon Ekranını ve Sesini TV'ye Aktar</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Bu butona basıp ekran paylaşımı izni verin, ardından <strong>NetherSX2</strong> (veya başka bir oyunu) açın; görüntü ve sistem sesi anında TV'ye aktarılır.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" id="startExternalScreenCastBtn" onclick="startExternalScreenCastToTV()"
+                            class="aether-btn px-4 py-3 text-xs font-mono-tech font-bold bg-purple-500/20 border-purple-400 text-purple-200 hover:bg-purple-500/30">
+                            <svg class="w-4 h-4 text-purple-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                                <path d="M8 21h8"></path>
+                                <path d="M12 17v4"></path>
+                                <circle cx="12" cy="10" r="3"></circle>
+                            </svg>
+                            NETHERSX2 EKRAN YAYINI BAŞLAT
+                        </button>
+                        <button type="button" id="stopExternalScreenCastBtn" onclick="stopExternalScreenCastToTV()"
+                            class="hidden aether-btn px-4 py-3 text-xs font-mono-tech font-bold bg-rose-500/20 border-rose-400 text-rose-200">
+                            YAYINI DURDUR
+                        </button>
+                    </div>
+                </div>
+
                 <div class="aether-panel-accent p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
@@ -871,7 +924,7 @@
                             <span id="p1ActiveArchBadge" class="px-2 py-0.5 text-[11px] font-mono-tech font-bold rounded bg-cyan-500/15 text-cyan-400 border border-cyan-500/40">MOD A: CANLI YAYIN</span>
                             <span id="p1P2Indicator" class="px-2 py-0.5 text-[11px] font-mono-tech rounded bg-slate-800 text-slate-400 border border-slate-700">2. Oyuncu: Bekleniyor</span>
                         </div>
-                        <h3 class="text-base sm:text-lg font-bold text-white mt-1.5">Oyun Kütüphanesi</h3>
+                        <h3 class="text-base sm:text-lg font-bold text-white mt-1.5">Dahili Retro Oyun Kütüphanesi</h3>
                         <p id="p1ArchDescription" class="text-xs text-slate-400">Oyun telefonunuzda çalışır ve görüntüsü 60 FPS WebRTC ile TV'ye aktarılır.</p>
                     </div>
 
@@ -999,20 +1052,29 @@
     <!-- ========================================================= -->
     <div id="virtualGamepadContainer" class="hidden fixed inset-0 w-full h-full pointer-events-none z-[60] select-none">
 
-        <!-- TOP HUD BAR: Left Control-Mode Switcher (margin-left: 56px) | Right FF>>, Rotate, Menu & Exit -->
+        <!-- TOP HUD BAR: Left Back + Control-Mode Switcher | Right FF>>, Rotate, Menu & Exit -->
         <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none z-[65]">
-            <!-- Top-Left Control Layout Toggle (margin-left: 56px to clear preview X close button) -->
-            <button id="cycleControlModeBtn" type="button" onclick="cycleControlLayoutMode()"
-                style="margin-left: 56px;"
-                class="pointer-events-auto px-2.5 py-1 rounded-full bg-black/75 border border-cyan-500/45 text-cyan-300 text-[10px] sm:text-[11px] font-mono-tech font-bold backdrop-blur-sm opacity-85 hover:opacity-100 active:scale-95 flex items-center gap-1.5 shadow-lg">
-                <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="9"></circle>
-                    <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-                <span id="controlModeLabel">KLASİK D-PAD</span>
-            </button>
+            <div class="flex items-center gap-1.5 pointer-events-auto">
+                <!-- TOP-LEFT BACK BUTTON DURING GAMEPLAY -->
+                <button type="button" onclick="handleFullscreenExitAction()"
+                    class="px-2.5 py-1 rounded-full bg-black/80 border border-cyan-500/50 text-cyan-300 text-[10px] sm:text-[11px] font-mono-tech font-bold backdrop-blur-sm opacity-90 hover:opacity-100 active:scale-95 flex items-center gap-1 shadow-lg">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                    <span>GERİ</span>
+                </button>
 
-            <!-- Top-Right Semi-Transparent Fast-Forward, Rotate, Menu & Exit Buttons -->
+                <button id="cycleControlModeBtn" type="button" onclick="cycleControlLayoutMode()"
+                    class="px-2.5 py-1 rounded-full bg-black/75 border border-cyan-500/45 text-cyan-300 text-[10px] sm:text-[11px] font-mono-tech font-bold backdrop-blur-sm opacity-85 hover:opacity-100 active:scale-95 flex items-center gap-1.5 shadow-lg">
+                    <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    <span id="controlModeLabel">KLASİK D-PAD</span>
+                </button>
+            </div>
+
+            <!-- Top-Right Semi-Transparent Fast-Forward, Rotate & Menu Buttons -->
             <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
                 <!-- Fast-Forward Turbo Button (FF >>) -->
                 <button id="fastForwardBtn" type="button" onclick="toggleFastForward()"
@@ -1031,7 +1093,7 @@
                         <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
                         <path d="M21 3v5h-5"></path>
                     </svg>
-                    <span id="rotateBtnLabel">YATAY DÖNDÜR</span>
+                    <span id="rotateBtnLabel">YATAY</span>
                 </button>
 
                 <button type="button" onclick="document.getElementById('settingsModal').classList.remove('hidden')"
@@ -1040,16 +1102,7 @@
                         <circle cx="12" cy="12" r="3"></circle>
                         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                     </svg>
-                    <span class="hidden sm:inline">MENÜ</span>
-                </button>
-
-                <button type="button" onclick="handleFullscreenExitAction()"
-                    class="px-2.5 py-1 rounded-full bg-black/75 border border-rose-500/45 text-rose-300 text-[10px] sm:text-[11px] font-mono-tech backdrop-blur-sm opacity-80 hover:opacity-100 active:scale-95 flex items-center gap-1 shadow-lg">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                    <span>ÇIKIŞ</span>
+                    <span class="hidden sm:inline">AYAR</span>
                 </button>
             </div>
         </div>
@@ -1134,79 +1187,20 @@
     <div id="hostBackgroundEmulator" class="host-stream-canvas-active" aria-hidden="true"></div>
 
     <!-- ========================================================= -->
-    <!-- APK DOWNLOAD PERMISSION & RELEASE MODAL                    -->
-    <!-- ========================================================= -->
-    <div id="apkDownloadModal" class="fixed inset-0 z-[85] bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
-        <div class="aether-panel-accent w-full max-w-md p-6 space-y-4 shadow-2xl">
-            <div class="flex items-center justify-between border-b border-[#1E2633] pb-3">
-                <div class="flex items-center gap-2">
-                    <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                        <polyline points="7 10 12 15 17 10"></polyline>
-                        <line x1="12" y1="15" x2="12" y2="3"></line>
-                    </svg>
-                    <h3 class="text-base font-bold text-white">NexRetro Android APK İndirme</h3>
-                </div>
-                <button type="button" onclick="closeApkDownloadModal()" class="text-slate-400 hover:text-white p-1">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
-            </div>
-
-            <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
-                <p>
-                    <strong class="text-white">NexRetro APK</strong> sürümünü cihazınıza indirmek için dosya indirme iznini onaylamanız gerekir.
-                </p>
-                <div class="bg-black/80 border border-[#1E2633] rounded p-3 font-mono-tech text-[11px] space-y-1">
-                    <div class="flex justify-between">
-                        <span class="text-slate-500">PAKET:</span>
-                        <span id="apkPackageNameLabel" class="text-cyan-400">com.aethercore.nexretro</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-500">SÜRÜM:</span>
-                        <span id="apkVersionLabel" class="text-emerald-400">v2.6 (Dual Web + APK)</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-500">DURUM:</span>
-                        <span id="apkStatusLabel" class="text-amber-400">İzin Onayı Bekleniyor</span>
-                    </div>
-                </div>
-
-                <label class="flex items-start gap-2.5 p-3 rounded bg-black/60 border border-[#263142] cursor-pointer">
-                    <input type="checkbox" id="apkPermissionCheckbox" class="mt-0.5 accent-cyan-400 w-4 h-4">
-                    <span class="text-[11px] text-slate-300">
-                        Cihazıma <strong>NexRetro.apk</strong> dosyasının indirilmesine ve Android kurulum izinlerinin (Bilinmeyen Kaynaklar / Depolama) kullanılmasına izin veriyorum.
-                    </span>
-                </label>
-            </div>
-
-            <div class="flex items-center justify-end gap-2.5 pt-2">
-                <button type="button" onclick="closeApkDownloadModal()" class="aether-btn px-4 py-2 text-xs text-slate-300">
-                    İPTAL
-                </button>
-                <button type="button" id="confirmApkDownloadBtn" onclick="confirmAndStartApkDownload()" class="aether-btn aether-btn-primary px-4 py-2 text-xs font-bold">
-                    İZİN VER VE İNDİR
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========================================================= -->
     <!-- SETTINGS, ERGONOMICS & SAVE/LOAD STATE MODAL              -->
     <!-- ========================================================= -->
     <div id="settingsModal" class="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
         <div class="aether-panel-accent w-full max-w-lg p-6 space-y-4 shadow-2xl my-auto">
-            <div class="flex items-center justify-between border-b border-[#1E2633] pb-3">
-                <div class="flex items-center gap-2">
-                    <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <div class="flex items-center justify-between border-b border-[#1E2633] pb-3 gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <svg class="w-5 h-5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="3"></circle>
                         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                     </svg>
-                    <h3 class="text-base font-bold text-white">AetherCore Emülatör &amp; Kontrolcü Ayarları</h3>
+                    <h3 class="text-sm sm:text-base font-bold text-white truncate">Emülatör, Tuş &amp; Görüntü Ayarları</h3>
                 </div>
-                <button id="closeSettingsBtn" class="text-slate-400 hover:text-white p-1">
+
+                <button id="closeSettingsBtn" onclick="closeSettingsMenu()" class="text-slate-400 hover:text-white p-1 shrink-0">
                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1301,7 +1295,7 @@
     <!-- SIGNATURE FOOTER -->
     <footer id="mainFooter" class="w-full py-3 px-4 border-t border-[#121721] bg-black text-center">
         <p class="text-[11px] font-mono-tech tracking-wider text-slate-500">
-            NexRetro v2.6 • Powered by AetherCore
+            NexRetro v2.8 • Powered by AetherCore
         </p>
     </footer>
 
@@ -1309,82 +1303,22 @@
     <!-- CORE APPLICATION LOGIC (IndexedDB, PeerJS, WebRTC, EmuJS) -->
     <!-- ========================================================= -->
     <script>
-        /**
-         * NexRetro v2.6 — AetherCore Core Engine
-         * - Dual Web + APK build support with explicit download permission prompt
-         * - Ready-to-fill APK release URL slot (NEXRETRO_APK_CONFIG.downloadUrl)
-         */
-
-        const NEXRETRO_APK_CONFIG = {
-            packageName: 'com.aethercore.nexretro',
-            versionName: 'v2.6',
-            fileName: 'NexRetro-v2.6-release.apk',
-            // Derlediğin APK bağlantısını buraya yapıştırabilirsin (örn. GitHub Release .apk URL'si)
-            downloadUrl: ''
-        };
-
-        function openApkDownloadPermissionModal() {
-            const modal = document.getElementById('apkDownloadModal');
-            const checkbox = document.getElementById('apkPermissionCheckbox');
-            const statusEl = document.getElementById('apkStatusLabel');
-            document.getElementById('apkPackageNameLabel').textContent = NEXRETRO_APK_CONFIG.packageName;
-            document.getElementById('apkVersionLabel').textContent = `${NEXRETRO_APK_CONFIG.versionName} (Dual Web + APK)`;
-            if (checkbox) checkbox.checked = false;
-            if (statusEl) {
-                statusEl.textContent = NEXRETRO_APK_CONFIG.downloadUrl ? 'İndirmeye Hazır' : 'APK Bağlantısı Bekleniyor';
-            }
-            if (modal) modal.classList.remove('hidden');
-        }
-
-        function closeApkDownloadModal() {
-            const modal = document.getElementById('apkDownloadModal');
-            if (modal) modal.classList.add('hidden');
-        }
-
-        function confirmAndStartApkDownload() {
-            const checkbox = document.getElementById('apkPermissionCheckbox');
-            const statusEl = document.getElementById('apkStatusLabel');
-
-            if (!checkbox || !checkbox.checked) {
-                showToast('Devam etmek için önce APK indirme iznini onaylayın.');
-                return;
-            }
-
-            if (statusEl) {
-                statusEl.textContent = 'İzin Onaylandı • İndirme Başlatılıyor';
-                statusEl.className = 'text-emerald-400';
-            }
-
-            if (NEXRETRO_APK_CONFIG.downloadUrl) {
-                const a = document.createElement('a');
-                a.href = NEXRETRO_APK_CONFIG.downloadUrl;
-                a.download = NEXRETRO_APK_CONFIG.fileName;
-                a.rel = 'noopener noreferrer';
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                showToast(`APK indirme izni onaylandı: ${NEXRETRO_APK_CONFIG.fileName}`);
-                setTimeout(closeApkDownloadModal, 700);
-            } else {
-                showToast('İndirme izni onaylandı! Derlenen APK dosyasını verdiğinizde bağlantı buraya eklenecek.');
-            }
-        }
-
         const APP_STATE = {
-            mode: 'landing', // 'landing' | 'tv' | 'controller' | 'standalone'
-            streamArchitecture: 'modA', // 'modA' | 'modB'
-            controlLayoutMode: 0, // 0: Klasik D-Pad | 1: Tek Joystick (Analog) | 2: Çift Joystick (DualShock)
+            mode: 'landing',
+            streamArchitecture: 'modA',
+            controlLayoutMode: 0,
             cssRotatedLandscape: false,
             fastForwardActive: false,
             peer: null,
             roomCode: null,
-            role: null, // 'tv' | 'p1' | 'p2'
+            role: null,
             connections: {
                 p1: null,
                 p2: null,
                 tv: null
             },
             mediaCall: null,
+            externalScreenStream: null,
             romFiles: [],
             savedRoms: [],
             activeCore: null,
@@ -1425,7 +1359,6 @@
             'DOWN': { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40, ejsIndex: 5 },
             'LEFT': { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37, ejsIndex: 6 },
             'RIGHT': { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, ejsIndex: 7 },
-            // PlayStation Cross (X) -> EmulatorJS BUTTON_1 / Cross (index 8 & key 'z')
             'A': { key: 'z', code: 'KeyZ', keyCode: 90, ejsIndex: 8, altEjsIndex: 0 },
             'B': { key: 'x', code: 'KeyX', keyCode: 88, ejsIndex: 0 },
             'X': { key: 'a', code: 'KeyA', keyCode: 65, ejsIndex: 9 },
@@ -1436,7 +1369,6 @@
             'R2': { key: '2', code: 'Digit2', keyCode: 50, ejsIndex: 13 },
             'START': { key: 'Enter', code: 'Enter', keyCode: 13, ejsIndex: 3 },
             'SELECT': { key: 'Shift', code: 'ShiftRight', keyCode: 16, ejsIndex: 2 },
-            // Right Analog Secondary Axis Mapping
             'R_UP': { key: 't', code: 'KeyT', keyCode: 84, ejsIndex: 4 },
             'R_DOWN': { key: 'g', code: 'KeyG', keyCode: 71, ejsIndex: 5 },
             'R_LEFT': { key: 'f', code: 'KeyF', keyCode: 70, ejsIndex: 6 },
@@ -1463,6 +1395,121 @@
             'R_LEFT': { key: 'j', code: 'KeyJ', keyCode: 74, ejsIndex: 6 },
             'R_RIGHT': { key: 'l', code: 'KeyL', keyCode: 76, ejsIndex: 7 }
         };
+
+        // =========================================================
+        // TOP-LEFT BACK NAVIGATION (ALWAYS RETURNS CLEANLY)
+        // =========================================================
+        function navigateBackToHome() {
+            if (APP_STATE.mode === 'controller' && APP_STATE.role === 'p1') {
+                const libraryBox = document.getElementById('p1HostLibraryBox');
+                const connectBox = document.getElementById('ctrlConnectBox');
+                if (libraryBox && !libraryBox.classList.contains('hidden')) {
+                    cleanupConnections();
+                    initControllerMode();
+                    return;
+                }
+                if (connectBox && !connectBox.classList.contains('hidden')) {
+                    cleanupConnections();
+                    switchView('viewLanding');
+                    loadSavedRomsFromIndexedDB();
+                    setSystemPulseConnected(false, 'SİSTEM BEKLEMEDE', 'WEBRTC P2P READY');
+                    return;
+                }
+            }
+            exitGameplayStage();
+            cleanupConnections();
+            switchView('viewLanding');
+            loadSavedRomsFromIndexedDB();
+            setSystemPulseConnected(false, 'SİSTEM BEKLEMEDE', 'WEBRTC P2P READY');
+        }
+
+        // =========================================================
+        // DIRECT SCREEN CAST ENTRY & NETHERSX2 CAPTURE
+        // =========================================================
+        function openQuickScreenCastEntry() {
+            initControllerMode();
+            setTimeout(() => {
+                const inp = document.getElementById('roomCodeInput');
+                if (inp) inp.focus();
+            }, 80);
+            showToast('TV ekranındaki 4 haneli oda kodunu girip "Bağlan ve Ekran Yayını Başlat" butonuna basın.');
+        }
+
+        function connectAndStartScreenCast() {
+            connectPhoneToTV(true);
+        }
+
+        async function startExternalScreenCastToTV() {
+            if (!APP_STATE.peer || !APP_STATE.roomCode) {
+                showToast('Önce TV oda koduna bağlanın.');
+                return;
+            }
+            if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
+                showToast('Bu cihaz/WebView ekran yakalamayı (getDisplayMedia) desteklemiyor.');
+                return;
+            }
+
+            try {
+                const screenStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: {
+                        frameRate: { ideal: 60, max: 60 },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    },
+                    audio: true
+                });
+
+                APP_STATE.externalScreenStream = screenStream;
+
+                if (APP_STATE.connections.tv && APP_STATE.connections.tv.open) {
+                    APP_STATE.connections.tv.send({
+                        type: 'STREAM_STARTED',
+                        gameName: 'NetherSX2 / Telefon Ekran Yayını'
+                    });
+                }
+
+                const tvPeerId = `nexretro-tv-${APP_STATE.roomCode}`;
+                const call = APP_STATE.peer.call(tvPeerId, screenStream);
+                APP_STATE.mediaCall = call;
+
+                const startBtn = document.getElementById('startExternalScreenCastBtn');
+                const stopBtn = document.getElementById('stopExternalScreenCastBtn');
+                if (startBtn) startBtn.classList.add('hidden');
+                if (stopBtn) stopBtn.classList.remove('hidden');
+
+                showToast('Ekran ve ses yayını başladı! Şimdi NetherSX2 uygulamasını açabilirsiniz.');
+
+                const videoTrack = screenStream.getVideoTracks()[0];
+                if (videoTrack) {
+                    videoTrack.onended = () => {
+                        stopExternalScreenCastToTV();
+                    };
+                }
+            } catch (err) {
+                showToast('Ekran yakalama izni verilmedi veya iptal edildi.');
+            }
+        }
+
+        function stopExternalScreenCastToTV() {
+            if (APP_STATE.externalScreenStream) {
+                APP_STATE.externalScreenStream.getTracks().forEach(track => {
+                    try { track.stop(); } catch (e) {}
+                });
+                APP_STATE.externalScreenStream = null;
+            }
+            if (APP_STATE.mediaCall) {
+                try { APP_STATE.mediaCall.close(); } catch (e) {}
+                APP_STATE.mediaCall = null;
+            }
+            if (APP_STATE.connections.tv && APP_STATE.connections.tv.open) {
+                APP_STATE.connections.tv.send({ type: 'STREAM_STOPPED' });
+            }
+            const startBtn = document.getElementById('startExternalScreenCastBtn');
+            const stopBtn = document.getElementById('stopExternalScreenCastBtn');
+            if (startBtn) startBtn.classList.remove('hidden');
+            if (stopBtn) stopBtn.classList.add('hidden');
+            showToast('Ekran yayını durduruldu.');
+        }
 
         // =========================================================
         // LIVE TELEMETRY (FPS & WEBRTC PING MONITOR)
@@ -1533,7 +1580,6 @@
         // =========================================================
         // INDEXEDDB PERSISTENT ROM LIBRARY ENGINE
         // =========================================================
-
         const IDB_CONFIG = {
             name: 'NexRetroAetherCoreDB',
             version: 1,
@@ -1717,7 +1763,6 @@
         // =========================================================
         // FULLSCREEN, GPU-ACCELERATED ROTATION & ZERO-RESET GUARD
         // =========================================================
-
         function getActiveConsoleStage() {
             if (APP_STATE.mode === 'standalone') {
                 return document.getElementById('saPlayStage');
@@ -1745,7 +1790,7 @@
             }
 
             if (labelEl) {
-                labelEl.textContent = enable ? 'DİKEYE DÖN' : 'YATAY DÖNDÜR';
+                labelEl.textContent = enable ? 'DİKEY' : 'YATAY';
             }
         }
 
@@ -1809,7 +1854,6 @@
         // =========================================================
         // UI & SYSTEM PULSE HELPERS (VIEW SWITCHING, TOAST, LAYOUTS)
         // =========================================================
-
         let toastTimeoutId = null;
 
         function showToast(message) {
@@ -1848,12 +1892,15 @@
                 }
             });
 
-            const homeBtn = document.getElementById('returnHomeBtn');
-            if (homeBtn) {
+            const backBtn = document.getElementById('topLeftBackBtn');
+            const logoBox = document.getElementById('headerLogoBox');
+            if (backBtn && logoBox) {
                 if (viewId === 'viewLanding') {
-                    homeBtn.classList.add('hidden');
+                    backBtn.classList.add('hidden');
+                    logoBox.classList.remove('hidden');
                 } else {
-                    homeBtn.classList.remove('hidden');
+                    backBtn.classList.remove('hidden');
+                    logoBox.classList.add('hidden');
                 }
             }
         }
@@ -1874,12 +1921,12 @@
                 if (dpadCluster) dpadCluster.classList.add('hidden');
                 if (leftAnalog) leftAnalog.classList.remove('hidden');
                 if (rightAnalog) rightAnalog.classList.add('hidden');
-                if (modeLabel) modeLabel.textContent = 'TEK JOYSTİCK (ANALOG)';
+                if (modeLabel) modeLabel.textContent = 'TEK JOYSTİCK';
             } else {
                 if (dpadCluster) dpadCluster.classList.add('hidden');
                 if (leftAnalog) leftAnalog.classList.remove('hidden');
                 if (rightAnalog) rightAnalog.classList.remove('hidden');
-                if (modeLabel) modeLabel.textContent = 'ÇİFT JOYSTİCK (DUALSHOCK)';
+                if (modeLabel) modeLabel.textContent = 'ÇİFT JOYSTİCK';
             }
         }
 
@@ -1892,18 +1939,14 @@
             }
         }
 
-        document.getElementById('returnHomeBtn').addEventListener('click', () => {
-            exitGameplayStage();
-            cleanupConnections();
-            switchView('viewLanding');
-            loadSavedRomsFromIndexedDB();
-            setSystemPulseConnected(false, 'SİSTEM BEKLEMEDE', 'WEBRTC P2P READY');
-        });
-
         function cleanupConnections() {
             if (APP_STATE.pingInterval) {
                 clearInterval(APP_STATE.pingInterval);
                 APP_STATE.pingInterval = null;
+            }
+            if (APP_STATE.externalScreenStream) {
+                APP_STATE.externalScreenStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+                APP_STATE.externalScreenStream = null;
             }
             if (APP_STATE.mediaCall) {
                 try { APP_STATE.mediaCall.close(); } catch (e) {}
@@ -1923,7 +1966,6 @@
         // =========================================================
         // MODE 1: TV EKRANI (ANA KONSOL) - RECEIVES MOD A & MOD B
         // =========================================================
-
         function generate4DigitCode() {
             return Math.floor(1000 + Math.random() * 9000).toString();
         }
@@ -2151,7 +2193,6 @@
         // =========================================================
         // MODE 2: TELEFON KONTROLCÜSÜ (EXPLICIT MOD A / MOD B CHOICE)
         // =========================================================
-
         function selectStreamArchitecture(arch) {
             APP_STATE.streamArchitecture = arch;
             const btnA = document.getElementById('selectModABtn');
@@ -2160,14 +2201,14 @@
             const iconB = document.getElementById('modBCheckIcon');
 
             if (arch === 'modA') {
-                btnA.className = 'text-left p-4 rounded-lg border-2 border-cyan-400 bg-cyan-500/10 transition-all relative';
+                btnA.className = 'text-left p-3.5 rounded-lg border-2 border-cyan-400 bg-cyan-500/10 transition-all relative';
                 iconA.className = 'w-4 h-4 rounded-full bg-cyan-400 flex items-center justify-center text-black';
-                btnB.className = 'text-left p-4 rounded-lg border border-[#263142] bg-black/70 hover:border-amber-400/60 transition-all relative';
+                btnB.className = 'text-left p-3.5 rounded-lg border border-[#263142] bg-black/70 hover:border-amber-400/60 transition-all relative';
                 iconB.className = 'w-4 h-4 rounded-full border border-slate-600 flex items-center justify-center text-transparent';
             } else {
-                btnB.className = 'text-left p-4 rounded-lg border-2 border-amber-400 bg-amber-500/10 transition-all relative';
+                btnB.className = 'text-left p-3.5 rounded-lg border-2 border-amber-400 bg-amber-500/10 transition-all relative';
                 iconB.className = 'w-4 h-4 rounded-full bg-amber-400 flex items-center justify-center text-black';
-                btnA.className = 'text-left p-4 rounded-lg border border-[#263142] bg-black/70 hover:border-cyan-400/60 transition-all relative';
+                btnA.className = 'text-left p-3.5 rounded-lg border border-[#263142] bg-black/70 hover:border-cyan-400/60 transition-all relative';
                 iconA.className = 'w-4 h-4 rounded-full border border-slate-600 flex items-center justify-center text-transparent';
             }
         }
@@ -2185,7 +2226,7 @@
             selectStreamArchitecture(APP_STATE.streamArchitecture);
         }
 
-        function connectPhoneToTV() {
+        function connectPhoneToTV(autoLaunchScreenCast = false) {
             const rawCode = document.getElementById('roomCodeInput').value.trim();
             if (!/^\d{4}$/.test(rawCode)) {
                 showToast('Lütfen TV ekranındaki 4 haneli sayısal kodu girin.');
@@ -2193,7 +2234,9 @@
             }
 
             const btn = document.getElementById('connectToTVBtn');
+            const castBtn = document.getElementById('connectAndCastBtn');
             btn.disabled = true;
+            if (castBtn) castBtn.disabled = true;
             btn.textContent = 'BAĞLANILIYOR...';
 
             const peer = new Peer({
@@ -2214,6 +2257,7 @@
 
                 conn.on('open', () => {
                     btn.disabled = false;
+                    if (castBtn) castBtn.disabled = false;
                     btn.innerHTML = 'KONSOLA BAĞLAN';
                     startPeerPingLoop(conn);
                 });
@@ -2233,13 +2277,17 @@
                             const archBadge = document.getElementById('p1ActiveArchBadge');
                             const archDesc = document.getElementById('p1ArchDescription');
                             if (APP_STATE.streamArchitecture === 'modA') {
-                                archBadge.textContent = 'MOD A: GÜÇSÜZ TV CANLI YAYIN';
+                                archBadge.textContent = 'MOD A: CANLI YAYIN + SCREEN CAST';
                                 archBadge.className = 'px-2 py-0.5 text-[11px] font-mono-tech font-bold rounded bg-cyan-500/15 text-cyan-400 border border-cyan-500/40';
-                                archDesc.textContent = 'Oyun telefonunuzda çalışır ve görüntüsü 60 FPS WebRTC ile TV\'ye aktarılır.';
+                                archDesc.textContent = 'Dahili oyunları veya NetherSX2 ekran yakalama yayınını doğrudan TV\'ye aktarabilirsiniz.';
                             } else {
                                 archBadge.textContent = 'MOD B: GÜÇLÜ TV DOĞRUDAN ROM';
                                 archBadge.className = 'px-2 py-0.5 text-[11px] font-mono-tech font-bold rounded bg-amber-500/15 text-amber-400 border border-amber-500/40';
                                 archDesc.textContent = 'Seçtiğiniz ROM dosyası doğrudan TV tarayıcısına gönderilir ve TV\'de çalışır.';
+                            }
+
+                            if (autoLaunchScreenCast) {
+                                startExternalScreenCastToTV();
                             }
                         } else {
                             document.getElementById('ctrlActiveRoleTitle').textContent = '2. OYUNCU (PORT 2 AKTİF)';
@@ -2275,6 +2323,7 @@
 
             peer.on('error', () => {
                 btn.disabled = false;
+                if (castBtn) castBtn.disabled = false;
                 btn.textContent = 'KONSOLA BAĞLAN';
                 showToast('Oda bulunamadı. TV ekranındaki 4 haneli kodu kontrol edin.');
             });
@@ -2283,7 +2332,6 @@
         // =========================================================
         // BATCH ROM FOLDER SCANNER & FILE LISTING
         // =========================================================
-
         function filterSupportedRoms(fileList) {
             const validExts = Object.keys(CORE_MAP);
             return Array.from(fileList).filter(file => {
@@ -2357,7 +2405,6 @@
         // =========================================================
         // P1 GAME LAUNCHER: SUPPORTS MOD A (STREAM) & MOD B (SEND ROM)
         // =========================================================
-
         function handleP1GameSelection(file) {
             document.getElementById('p1HostLibraryBox').classList.add('hidden');
             document.getElementById('ctrlActiveRoleTitle').textContent = `1. OYUNCU (HOST) • ${file.name}`;
@@ -2438,7 +2485,6 @@
         // =========================================================
         // MODE 3: STANDALONE SINGLE DEVICE PLAY
         // =========================================================
-
         function initStandaloneMode() {
             exitGameplayStage();
             cleanupConnections();
@@ -2482,7 +2528,6 @@
         // =========================================================
         // EMULATORJS LOADER & DEFAULT VIRTUAL GAMEPAD SUPPRESSION
         // =========================================================
-
         function launchEmulatorJS(file, targetElementId, shouldStreamToTV) {
             const mountEl = document.getElementById(targetElementId);
             mountEl.innerHTML = '';
@@ -2531,7 +2576,6 @@
         // =========================================================
         // VIRTUAL TOUCH BUTTONS, DUAL ANALOG STICKS & X (CROSS) FIX
         // =========================================================
-
         function injectEmulatorInput(playerNum, buttonName, isPressed) {
             const keySpec = playerNum === 2 ? P2_KEY_MAP[buttonName] : P1_KEY_MAP[buttonName];
             if (!keySpec) return;
@@ -2606,9 +2650,11 @@
                 if (e) e.stopPropagation();
                 if (isDown) return;
                 isDown = true;
+                btn.classList.remove('active');
+                void btn.offsetWidth;
                 btn.classList.add('active');
                 if (navigator.vibrate) {
-                    try { navigator.vibrate(12); } catch (err) {}
+                    try { navigator.vibrate(14); } catch (err) {}
                 }
                 handleVirtualButton(btnCode, true);
             };
@@ -2765,15 +2811,19 @@
         }, 16);
 
         // =========================================================
-        // SETTINGS MODAL, ERGONOMICS SLIDERS & SAVE STATE EXPORT
+        // SETTINGS MODAL, ERGONOMICS & SAVE EXPORT
         // =========================================================
-
         const settingsModal = document.getElementById('settingsModal');
+        function closeSettingsMenu() {
+            settingsModal.classList.add('hidden');
+        }
         document.getElementById('openSettingsBtn').addEventListener('click', () => {
             settingsModal.classList.remove('hidden');
         });
-        document.getElementById('closeSettingsBtn').addEventListener('click', () => {
-            settingsModal.classList.add('hidden');
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) {
+                closeSettingsMenu();
+            }
         });
 
         document.getElementById('ctrlScaleSlider').addEventListener('input', (e) => {
