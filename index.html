@@ -213,7 +213,7 @@ body[data-view="btpad"] #topbar,body[data-view="btpad"] #foot{display:none}
 .ps2pad .pp-mid{left:50%;top:14%;transform:translateX(-50%);width:min(24%,200px);display:flex;flex-direction:column;align-items:center;gap:8px}
 .pm-row{display:flex;gap:6px;width:100%}
 .pm-row .pb.sm{flex:1;width:auto;min-width:0}
-#tvStats{position:fixed;left:8px;bottom:8px;z-index:50;background:rgba(0,0,0,.78);border:1px solid var(--line2);color:#9fe;font:12px monospace;padding:4px 8px;display:none;pointer-events:none;max-width:96vw}
+#tvStats{position:fixed;left:8px;bottom:8px;z-index:50;background:rgba(0,0,0,.78);border:1px solid var(--line2);color:#9fe;font:12px monospace;padding:4px 8px;display:none;pointer-events:none;max-width:96vw;white-space:pre-line}
 /* ---- modal / toast ---- */
 .modal{position:fixed;top:0;right:0;bottom:0;left:0;z-index:100;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;padding:14px}
 .modal.open{display:flex}
@@ -1039,7 +1039,49 @@ const Live = {
     this.call=call; this.stream=stream; this.kind=kind;
     call.on('close', () => { if(this.call===call) this.stop(true, true); });
     call.on('error', () => { if(this.call===call) this.stop(true, true); });
-    this.tune(call); this.keepAlive(true);
+    this.tune(call); this.keepAlive(true); this.senderStats(call, stream);
+  },
+  sTimer:0, sProbe:null, sPrev:null,
+  senderStop(){
+    clearInterval(this.sTimer); this.sTimer=0; this.sPrev=null;
+    const pv=this.sProbe; this.sProbe=null; if(pv){ try{ pv.srcObject=null; pv.remove(); }catch(_){} }
+  },
+  /* Telefon yayına gerçekten kare koyuyor mu / kaynak görüntü siyah mı? Sonucu TV'ye yollar. */
+  senderStats(call, stream){
+    this.senderStop();
+    const t0 = Date.now(); let lum = -1, cx = null, pv = null;
+    try{
+      const vt = stream.getVideoTracks();
+      if(vt.length){
+        pv = document.createElement('video'); pv.muted=true; pv.setAttribute('playsinline',''); pv.playsInline=true;
+        pv.style.cssText='position:fixed;left:0;top:0;width:8px;height:8px;opacity:.01;pointer-events:none;z-index:-1';
+        pv.srcObject = new MediaStream(vt); $('#liveHost').appendChild(pv);
+        const pr = pv.play(); if(pr && pr.catch) pr.catch(()=>{});
+        const cv = document.createElement('canvas'); cv.width=cv.height=8; cx = cv.getContext('2d');
+        this.sProbe = pv;
+      }
+    }catch(_){ pv=null; cx=null; }
+    this.sTimer = setInterval(async () => {
+      if(this.call!==call){ this.senderStop(); return; }
+      try{
+        if(pv && cx && this.sProbe===pv){
+          if(Date.now()-t0 > 40000){ try{ pv.srcObject=null; pv.remove(); }catch(_){} this.sProbe=null; }
+          else if(pv.videoWidth){
+            cx.drawImage(pv,0,0,8,8); const d=cx.getImageData(0,0,8,8).data; let sum=0;
+            for(let i=0;i<d.length;i+=4) sum += d[i]+d[i+1]+d[i+2];
+            lum = Math.round(sum/(64*3));
+          }
+        }
+        const rep = await call.peerConnection.getStats(); let o=null;
+        rep.forEach(r => { if(r.type==='outbound-rtp' && (r.kind==='video' || r.mediaType==='video')) o=r; });
+        if(!o) return;
+        const now=Date.now(), p=this.sPrev;
+        this.sPrev = {t:now, f:o.framesEncoded||0, b:o.bytesSent||0};
+        if(!p) return;
+        const dt=(now-p.t)/1000 || 1;
+        send({t:'sstat', w:o.frameWidth||0, h:o.frameHeight||0, fps:Math.round(((o.framesEncoded||0)-p.f)/dt), kb:Math.round(((o.bytesSent||0)-p.b)*8/1000/dt), lim:o.qualityLimitationReason||'', lum:lum});
+      }catch(_){}
+    }, 1000);
   },
   tune(call){
     const apply = () => {
@@ -1068,7 +1110,7 @@ const Live = {
     loop();
   },
   stop(silent, fromClose){
-    this.keepAlive(false);
+    this.keepAlive(false); this.senderStop();
     const c=this.call; this.call=null;
     if(c && !fromClose){ try{ c.close(); }catch(_){} }
     if(this.stream){ try{ this.stream.getTracks().forEach(t => { if(this.kind==='ps2' || t.kind==='video') t.stop(); }); }catch(_){} }
@@ -1106,29 +1148,42 @@ const Live = {
     this.statsTimer = setInterval(() => { this.statsTick().catch(()=>{}); }, 1000);
   },
   statsStop(){ clearInterval(this.statsTimer); this.statsTimer=0; const b=$('#tvStats'); if(b) b.style.display='none'; },
+  sstat:null,
   async statsTick(){
     const c = this.tvCall, box = $('#tvStats'); if(!c || !c.peerConnection || !box) return;
-    const rep = await c.peerConnection.getStats();
-    let inb=null, rtt=null;
-    rep.forEach(r => {
-      if(r.type==='inbound-rtp' && (r.kind==='video' || r.mediaType==='video')) inb = r;
-      if(r.type==='candidate-pair' && (r.state==='succeeded' || r.nominated) && typeof r.currentRoundTripTime==='number') rtt = r.currentRoundTripTime;
-    });
-    if(!inb) return;
-    const now = Date.now(), p = this.statsPrev;
-    this.statsPrev = {t:now, dec:inb.framesDecoded||0, dr:inb.framesDropped||0, jd:inb.jitterBufferDelay||0, je:inb.jitterBufferEmittedCount||0};
-    let t = (inb.frameWidth||'?')+'x'+(inb.frameHeight||'?');
-    if(p){
-      const dt = (now-p.t)/1000 || 1;
-      t += ' | '+Math.round(((inb.framesDecoded||0)-p.dec)/dt)+' fps';
-      const de = (inb.jitterBufferEmittedCount||0) - p.je;
-      if(de>0) t += ' | tampon '+Math.round(((inb.jitterBufferDelay||0)-p.jd)/de*1000)+' ms';
-      t += ' | dusen '+((inb.framesDropped||0)-p.dr);
-    }
-    if(rtt!==null) t += ' | RTT '+Math.round(rtt*1000)+' ms';
-    t += ' | kayip '+(inb.packetsLost||0);
+    const v = $('#tvVideo'), now = Date.now();
+    const vid = v ? ('video '+v.videoWidth+'x'+v.videoHeight+' rs'+v.readyState+(v.paused?' DURDU':'')+(v.muted?' sessiz':'')) : 'video yok';
+    let inb=null, rtt=null, codec='';
+    try{
+      const rep = await c.peerConnection.getStats();
+      rep.forEach(r => {
+        if(r.type==='inbound-rtp' && (r.kind==='video' || r.mediaType==='video')) inb = r;
+        if(r.type==='candidate-pair' && (r.state==='succeeded' || r.nominated) && typeof r.currentRoundTripTime==='number') rtt = r.currentRoundTripTime;
+      });
+      if(inb && inb.codecId){ rep.forEach(r => { if(r.id===inb.codecId && r.mimeType) codec = r.mimeType.replace('video/',''); }); }
+    }catch(_){}
+    let t, fps = -1;
+    if(inb){
+      const p = this.statsPrev;
+      this.statsPrev = {t:now, dec:inb.framesDecoded||0, dr:inb.framesDropped||0, jd:inb.jitterBufferDelay||0, je:inb.jitterBufferEmittedCount||0};
+      t = 'TV '+(inb.frameWidth||'?')+'x'+(inb.frameHeight||'?')+(codec?' '+codec:'');
+      if(p){
+        const dt = (now-p.t)/1000 || 1; fps = Math.round(((inb.framesDecoded||0)-p.dec)/dt);
+        t += ' | '+fps+' fps';
+        const de = (inb.jitterBufferEmittedCount||0) - p.je;
+        if(de>0) t += ' | tampon '+Math.round(((inb.jitterBufferDelay||0)-p.jd)/de*1000)+' ms';
+        t += ' | dusen '+((inb.framesDropped||0)-p.dr);
+      }
+      if(rtt!==null) t += ' | RTT '+Math.round(rtt*1000)+' ms';
+      t += ' | kayip '+(inb.packetsLost||0)+' | alinan '+(inb.framesReceived!==undefined?inb.framesReceived:'?')+' kare';
+    } else t = 'TV yayin istatistigi yok';
+    t += '\n'+vid;
+    const s2 = this.sstat;
+    if(s2) t += '\nTELEFON '+s2.w+'x'+s2.h+' | '+s2.fps+' fps gonderiyor | '+s2.kb+' kb/s'+(s2.lim && s2.lim!=='none' ? ' | sinir: '+s2.lim : '')+' | kaynak parlaklik '+(s2.lum<0?'?':s2.lum);
+    else t += '\nTELEFON verisi yok';
     box.textContent = t;
-    box.style.display = (this.statsOn || now < this.statsUntil) ? 'block' : 'none';
+    const bad = fps===0 || !v || !v.videoWidth || v.paused;
+    box.style.display = (this.statsOn || bad || now < this.statsUntil) ? 'block' : 'none';
   },
   /* ---- TV tarafı ---- */
   tvShow(s, call){
@@ -1139,7 +1194,11 @@ const Live = {
     let v = old;
     if(!v){ v=document.createElement('video'); v.id='tvVideo'; v.autoplay=true; v.playsInline=true; stageInner.insertBefore(v, stageInner.firstChild); }
     v.srcObject = s; v.muted = false; v.volume = settings.volume/100;
-    const pr = v.play(); if(pr && pr.catch) pr.catch(() => { v.muted=true; v.play().catch(()=>{}); toast('Sesi açmak için ekrana dokun / tıkla', 3500); });
+    const mutedPlay = () => { try{ v.muted=true; const q=v.play(); if(q && q.catch) q.catch(()=>{}); }catch(_){} toast('Sesi açmak için ekrana dokun / tıkla / OK', 3500); };
+    const pr = v.play(); if(pr && pr.catch) pr.catch(mutedPlay);
+    /* Bazı TV tarayıcıları sesli otomatik oynatmada ne hata verir ne oynatır: 2,5 sn sonra durmuşsa sessiz başlat, görüntü kesin gelsin */
+    setTimeout(() => { if(this.tvCall===call && v.paused) mutedPlay(); }, 2500);
+    setTimeout(() => { if(this.tvCall===call && !v.videoWidth){ try{ v.srcObject=null; v.srcObject=s; v.muted=true; const q=v.play(); if(q && q.catch) q.catch(()=>{}); }catch(_){} } }, 4000);
     try{ call.peerConnection.getReceivers().forEach(r => { try{ if('playoutDelayHint' in r) r.playoutDelayHint=0.05; if('jitterBufferTarget' in r) r.jitterBufferTarget=50; }catch(_){} }); }catch(_){}
     const ps2 = call.metadata && call.metadata.kind==='ps2';
     document.body.dataset.playing='1';
@@ -1149,7 +1208,7 @@ const Live = {
   },
   tvEnd(silent, call){
     if(call && this.tvCall && call!==this.tvCall) return;
-    this.statsStop();
+    this.statsStop(); this.sstat=null;
     const c = this.tvCall; this.tvCall = null;
     const v = $('#tvVideo'); if(v){ try{ v.srcObject=null; }catch(_){} v.remove(); }
     if(c && !silent){ try{ c.close(); }catch(_){} }
@@ -1164,7 +1223,9 @@ const Live = {
 };
 window.addEventListener('nexretro-native-stream', e => { try{ if(e.detail && e.detail.stream && App.mode==='ctrl') Live.send(e.detail.stream, 'ps2'); }catch(_){} });
 stageEl.addEventListener('dblclick', () => { if(App.mode==='tv' && Live.tvCall) Live.toggleStats(); });
-stageEl.addEventListener('click', () => { const v=$('#tvVideo'); if(v && v.muted){ v.muted=false; } });
+const unmuteTV = () => { const v=$('#tvVideo'); if(v && v.muted){ try{ v.muted=false; const q=v.play(); if(q && q.catch) q.catch(()=>{}); }catch(_){} } };
+stageEl.addEventListener('click', unmuteTV);
+document.addEventListener('keydown', () => { if(App.mode==='tv') unmuteTV(); });
 
 /* =====================================================================
    MOD 1: TV EKRANI
@@ -1270,6 +1331,7 @@ function tvData(d, c){
   }
   if(slot!==1) return;   // yalnızca 1. oyuncu oyun / ayar yönetir
   switch(d.t){
+    case 'sstat': Live.sstat = d; break;
     case 'state': if(!Emu.playing && !Live.tvCall) setTVStatus(d.playing ? '1. oyuncu oyunu başlatıyor: '+(d.name||'')+'…' : 'Oyun seçimi bekleniyor'); break;
     case 'load':
       if(!d.core||!d.url){ toast('Geçersiz oyun isteği'); break; }
