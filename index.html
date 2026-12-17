@@ -765,7 +765,7 @@ const Emu = {
   }
 };
 window.addEventListener('message', e => {
-  if(e.data && e.data.nexretro==='started'){ Emu.ready=true; stageLoading(false); Emu.fx(); Emu.apply('volume'); if(App.mode==='ctrl') Live.begin(); }
+  if(e.data && e.data.nexretro==='started'){ Emu.ready=true; stageLoading(false); Emu.fx(); Emu.apply('volume'); if(App.mode==='ctrl'){ Live.codecTries=0; Live.begin(); } }
 });
 
 /* ---------- Girdi katmanı (yerel + uzak kontrolcü + klavye + gamepad) ---------- */
@@ -1039,7 +1039,32 @@ const Live = {
     this.call=call; this.stream=stream; this.kind=kind;
     call.on('close', () => { if(this.call===call) this.stop(true, true); });
     call.on('error', () => { if(this.call===call) this.stop(true, true); });
+    this.codecPrefs(call);
     this.tune(call); this.keepAlive(true); this.senderStats(call, stream);
+  },
+  /* Codec sırası: önce H.264 (TV'lerin donanım çözücüsü), sonra VP9, VP8. TV çözemezse 'codecfail' ile kötü listeye girer, sıradaki denenir. */
+  badCodecs:[], codecTries:0,
+  codecPrefs(call){
+    try{
+      if(!window.RTCRtpSender || !RTCRtpSender.getCapabilities) return;
+      const base = ['video/h264','video/vp9','video/vp8','video/av1'];
+      const bad = this.badCodecs.map(x => 'video/'+x.toLowerCase());
+      const pref = base.filter(m => bad.indexOf(m)<0).concat(base.filter(m => bad.indexOf(m)>=0));
+      const rank = c => { const i = pref.indexOf((c.mimeType||'').toLowerCase()); return i<0 ? 99 : i; };
+      const caps = RTCRtpSender.getCapabilities('video').codecs.map((c,i) => ({c:c,i:i}));
+      caps.sort((a,b) => (rank(a.c)-rank(b.c)) || (a.i-b.i));
+      const list = caps.map(x => x.c);
+      call.peerConnection.getTransceivers().forEach(t => {
+        if(t.sender && t.sender.track && t.sender.track.kind==='video' && t.setCodecPreferences){ try{ t.setCodecPreferences(list); }catch(_){} }
+      });
+    }catch(_){}
+  },
+  codecFail(name){
+    name = String(name||'').toUpperCase(); if(!name) return;
+    if(this.badCodecs.indexOf(name)<0) this.badCodecs.push(name);
+    if(this.codecTries>=3 || !Emu.playing){ toast('TV görüntüyü çözemiyor ('+name+'). Mod B (oyun TV\'de) dene.',5000); return; }
+    this.codecTries++; toast('TV '+name+' çözemedi, başka codec deneniyor…',3000);
+    this.begin();
   },
   sTimer:0, sProbe:null, sPrev:null,
   senderStop(){
@@ -1079,7 +1104,8 @@ const Live = {
         this.sPrev = {t:now, f:o.framesEncoded||0, b:o.bytesSent||0};
         if(!p) return;
         const dt=(now-p.t)/1000 || 1;
-        send({t:'sstat', w:o.frameWidth||0, h:o.frameHeight||0, fps:Math.round(((o.framesEncoded||0)-p.f)/dt), kb:Math.round(((o.bytesSent||0)-p.b)*8/1000/dt), lim:o.qualityLimitationReason||'', lum:lum});
+        let cd=''; if(o.codecId) rep.forEach(r => { if(r.id===o.codecId && r.mimeType) cd=r.mimeType.replace('video/',''); });
+        send({t:'sstat', cd:cd, w:o.frameWidth||0, h:o.frameHeight||0, fps:Math.round(((o.framesEncoded||0)-p.f)/dt), kb:Math.round(((o.bytesSent||0)-p.b)*8/1000/dt), lim:o.qualityLimitationReason||'', lum:lum});
       }catch(_){}
     }, 1000);
   },
@@ -1144,11 +1170,11 @@ const Live = {
   statsTimer:0, statsPrev:null, statsOn:false, statsUntil:0,
   toggleStats(){ this.statsOn = !this.statsOn; this.statsUntil = 0; const b=$('#tvStats'); if(b) b.style.display = this.statsOn ? 'block' : 'none'; },
   statsStart(){
-    this.statsStop(); this.statsPrev=null; this.statsUntil = Date.now()+12000;
+    this.statsStop(); this.statsPrev=null; this.decFail=0; this.statsUntil = Date.now()+12000;
     this.statsTimer = setInterval(() => { this.statsTick().catch(()=>{}); }, 1000);
   },
   statsStop(){ clearInterval(this.statsTimer); this.statsTimer=0; const b=$('#tvStats'); if(b) b.style.display='none'; },
-  sstat:null,
+  sstat:null, decFail:0, cfSent:null,
   async statsTick(){
     const c = this.tvCall, box = $('#tvStats'); if(!c || !c.peerConnection || !box) return;
     const v = $('#tvVideo'), now = Date.now();
@@ -1163,6 +1189,9 @@ const Live = {
       if(inb && inb.codecId){ rep.forEach(r => { if(r.id===inb.codecId && r.mimeType) codec = r.mimeType.replace('video/',''); }); }
     }catch(_){}
     let t, fps = -1;
+    if(inb && (inb.framesReceived||0)>20 && !(inb.framesDecoded>0)){
+      if(++this.decFail>=4 && this.cfSent!==call){ this.cfSent=call; send({t:'codecfail', codec:codec||'?'}); }
+    } else if(inb){ this.decFail=0; }
     if(inb){
       const p = this.statsPrev;
       this.statsPrev = {t:now, dec:inb.framesDecoded||0, dr:inb.framesDropped||0, jd:inb.jitterBufferDelay||0, je:inb.jitterBufferEmittedCount||0};
@@ -1179,7 +1208,7 @@ const Live = {
     } else t = 'TV yayin istatistigi yok';
     t += '\n'+vid;
     const s2 = this.sstat;
-    if(s2) t += '\nTELEFON '+s2.w+'x'+s2.h+' | '+s2.fps+' fps gonderiyor | '+s2.kb+' kb/s'+(s2.lim && s2.lim!=='none' ? ' | sinir: '+s2.lim : '')+' | kaynak parlaklik '+(s2.lum<0?'?':s2.lum);
+    if(s2) t += '\nTELEFON '+(s2.cd?s2.cd+' ':'')+s2.w+'x'+s2.h+' | '+s2.fps+' fps gonderiyor | '+s2.kb+' kb/s'+(s2.lim && s2.lim!=='none' ? ' | sinir: '+s2.lim : '')+' | kaynak parlaklik '+(s2.lum<0?'?':s2.lum);
     else t += '\nTELEFON verisi yok';
     box.textContent = t;
     const bad = fps===0 || !v || !v.videoWidth || v.paused;
@@ -1436,6 +1465,8 @@ function ctrlData(d){
     if(localHost() && Emu.playing) Input.axis(d.x, d.y, 1);
   } else if(d.t==='p2release'){
     Input.releaseAll(false, 1);
+  } else if(d.t==='codecfail'){
+    if(localHost() && Live.call) Live.codecFail(d.codec);
   } else if(d.t==='full'){
     $('#ctrlStatus').textContent='Oda dolu (2 oyuncu zaten bağlı).'; setLink('idle','HAZIR'); destroyPeer(); ctrlView('connect');
   }
