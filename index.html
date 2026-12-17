@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script>window.addEventListener('error',function(e){try{var d=document.getElementById('nexerr');if(!d){d=document.createElement('div');d.id='nexerr';d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#300;color:#fff;font:13px monospace;padding:8px 12px;white-space:pre-wrap';(document.body||document.documentElement).appendChild(d);}d.textContent='HATA: '+(e.message||'bilinmeyen')+' (satir '+(e.lineno||'?')+')';}catch(_){}});</script>
 <title>NexRetro v2.0 — AetherCore Retro Konsol</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
+<script>(function(){var U=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'],n=0;function add(){if(n>=U.length||typeof Peer!=='undefined')return;var s=document.createElement('script');s.async=true;s.src=U[n++];s.onerror=add;document.head.appendChild(s);}add();setTimeout(function(){if(typeof Peer==='undefined')add();},3500);})();</script>
 <style>
 :root{--bg:#000;--panel:#0A0D12;--panel2:#0E131A;--line:#1a222d;--line2:#2a3646;--txt:#d5deea;--dim:#74839a;--acc:#00e5ff;--ok:#00ff9d;--warn:#ffb300;--err:#ff4d5e;--ekg:var(--acc);--ekgdur:2.6s}
 body[data-link="wait"]{--ekg:var(--warn);--ekgdur:2s}
@@ -1140,7 +1140,7 @@ const Live = {
     if(!v){ v=document.createElement('video'); v.id='tvVideo'; v.autoplay=true; v.playsInline=true; stageInner.insertBefore(v, stageInner.firstChild); }
     v.srcObject = s; v.muted = false; v.volume = settings.volume/100;
     const pr = v.play(); if(pr && pr.catch) pr.catch(() => { v.muted=true; v.play().catch(()=>{}); toast('Sesi açmak için ekrana dokun / tıkla', 3500); });
-    try{ call.peerConnection.getReceivers().forEach(r => { try{ if('playoutDelayHint' in r) r.playoutDelayHint=0; if('jitterBufferTarget' in r) r.jitterBufferTarget=0; }catch(_){} }); }catch(_){}
+    try{ call.peerConnection.getReceivers().forEach(r => { try{ if('playoutDelayHint' in r) r.playoutDelayHint=0.05; if('jitterBufferTarget' in r) r.jitterBufferTarget=50; }catch(_){} }); }catch(_){}
     const ps2 = call.metadata && call.metadata.kind==='ps2';
     document.body.dataset.playing='1';
     $('#tvLobby').classList.add('gone'); $('#tvStageHost').classList.add('on');
@@ -1169,7 +1169,18 @@ stageEl.addEventListener('click', () => { const v=$('#tvVideo'); if(v && v.muted
 /* =====================================================================
    MOD 1: TV EKRANI
    ===================================================================== */
-function needPeer(){ if(typeof Peer==='undefined'){ toast('PeerJS yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.',3500); return false; } return true; }
+let peerWait=0;
+function needPeer(again){
+  if(typeof Peer!=='undefined') return true;
+  if(again && !peerWait){
+    const t0=Date.now(); toast('Bağlantı kütüphanesi yükleniyor, bekle…',3000);
+    peerWait=setInterval(() => {
+      if(typeof Peer!=='undefined'){ clearInterval(peerWait); peerWait=0; again(); }
+      else if(Date.now()-t0>30000){ clearInterval(peerWait); peerWait=0; toast('PeerJS yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.',4000); }
+    }, 300);
+  } else if(!again) toast('PeerJS yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.',3500);
+  return false;
+}
 function destroyPeer(){
   [1,2].forEach(s => { try{ App.players[s] && App.players[s].close(); }catch(_){} App.players[s]=null; });
   try{ App.conn && App.conn.close(); }catch(_){}
@@ -1189,7 +1200,7 @@ function tvLinkIdle(){ const n=tvCount(); setLink(n?'live':'wait', n?'BAĞLI':'B
 function tvIdleStatus(){ const n=tvCount(); setTVStatus(n===0 ? 'Kontrolcü bekleniyor…' : n===1 ? '1 oyuncu bağlı — oyun seç (2. oyuncu aynı kodla katılabilir)' : '2 oyuncu bağlı — oyun seç'); }
 
 function startTV(){
-  if(!needPeer()) return;
+  if(!needPeer(startTV)) return;
   App.mode='tv'; showScreen('tv'); setLink('wait','BEKLİYOR');
   mountStage($('#tvStageHost'));
   $('#tvLobby').classList.remove('gone'); $('#tvStageHost').classList.remove('on');
@@ -1204,7 +1215,8 @@ function openTVPeer(retry){
   setTVStatus('Sinyal sunucusuna bağlanılıyor…');
   const p = new Peer(PEER_PREFIX+code, {debug:1});
   App.peer = p;
-  p.on('open', () => tvIdleStatus());
+  const slow = setTimeout(() => { if(App.peer===p && !p.open) setTVStatus('Sinyal sunucusu geç yanıt veriyor, bekleniyor… (internetini kontrol et)'); }, 6000);
+  p.on('open', () => { clearTimeout(slow); tvIdleStatus(); });
   p.on('connection', tvAccept);
   p.on('call', call => {
     try{ call.answer(); }catch(_){ return; }
@@ -1311,7 +1323,7 @@ function startCtrl(){
   renderBrowser($('#ctrlGames'), {onPick:ctrlPick, onFile:ctrlFile});
 }
 function setCastMode(m){
-  if(!needPeer()) return;
+  if(!needPeer(() => setCastMode(m))) return;
   App.castMode = m; try{ localStorage.setItem('nexretro.castmode', m); }catch(_){}
   if(m==='A') mountStage($('#liveHost'));
   ctrlView('connect');
